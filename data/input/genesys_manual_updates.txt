@@ -12,8 +12,8 @@ Trirealm Rift Vilvortex 0->20
 Trirealm Rift Delectation 0->13
 Deep-Eyes White Dragon, the Blue Abyss 0->15
 Crimson Dragon Quetzalcoatl 0->20
-Red Nova Dragon – Burning Soul 0->20
-Neo Galaxy-Eyes Photon Dragon – Photon Howling 0->20
+Red Nova Dragon - Burning Soul 0->20
+Neo Galaxy-Eyes Photon Dragon - Photon Howling 0->20
 Galaxy Defense Robot Orbital 7 0->20
 Dark Rebellion Xyz Dragon, Four Heavenly Dragons 0->80
 Triple Borrel Launch 0->15
