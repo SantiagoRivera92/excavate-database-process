@@ -10,7 +10,7 @@ HEADERS = {
     'User-Agent': 'Spellbook by DiamondDude/1.0 (https://spellbook.life)'
 }
 MAX_RETRIES = 6
-REQUEST_DELAY = 0.5
+REQUEST_DELAY = 3.0
 BASE_RETRY_DELAY = 2
 
 
