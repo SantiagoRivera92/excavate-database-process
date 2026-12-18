@@ -1,10 +1,47 @@
 from pathlib import Path
 import json
+import time
 from datetime import datetime
 import requests
 from bs4 import BeautifulSoup
 
 API_URL = "https://yugipedia.com/api.php"
+HEADERS = {
+    'User-Agent': 'Spellbook by DiamondDude/1.0 (https://spellbook.life)'
+}
+MAX_RETRIES = 6
+REQUEST_DELAY = 0.5
+BASE_RETRY_DELAY = 2
+
+
+def fetch_api_json(params, timeout=120):
+    """Fetch JSON from the Yugipedia API, retrying transient failures."""
+    for attempt in range(1, MAX_RETRIES + 1):
+        response = None
+        try:
+            response = requests.get(API_URL, params=params, headers=HEADERS, timeout=timeout)
+            response.raise_for_status()
+            data = response.json()
+            time.sleep(REQUEST_DELAY)
+            return data
+        except (requests.RequestException, ValueError) as exc:
+            if attempt == MAX_RETRIES:
+                raise
+            delay = BASE_RETRY_DELAY * (2 ** (attempt - 1))
+            if response is not None:
+                retry_after = response.headers.get("Retry-After")
+                if retry_after:
+                    try:
+                        delay = max(delay, float(retry_after))
+                    except ValueError:
+                        pass
+            print(
+                f"Yugipedia API request failed ({exc}); retrying in {delay:.0f}s "
+                f"(attempt {attempt}/{MAX_RETRIES})",
+                flush=True,
+            )
+            time.sleep(delay)
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -21,13 +58,7 @@ def extract_banlist(page_title):
         "formatversion": "2",
     }
 
-    headers = {
-        'User-Agent': 'Spellbook by DiamondDude/1.0 (https://spellbook.life)'
-    }
-    data = None
-    while (data is None):
-        response = requests.get(API_URL, params=params, headers=headers, timeout=120)
-        data = response.json()
+    data = fetch_api_json(params)
     html = data.get("parse", {}).get("text", {})
     soup = BeautifulSoup(html, "html.parser")
     table = soup.find_all("table", class_="card-list")[-1].find("tbody")
@@ -72,13 +103,8 @@ def extract_banlist_pages():
         "format": "json"
     }
 
-    headers = {
-        'User-Agent': 'Spellbook by DiamondDude/1.0 (https://spellbook.life)'
-    }
-
-    response = requests.get(API_URL, params=params, headers=headers, timeout=120)
-    print("Request URL:", response.url)
-    data = response.json()
+    print("Request URL:", requests.Request("GET", API_URL, params=params).prepare().url, flush=True)
+    data = fetch_api_json(params)
     pages = data.get("query", {}).get("categorymembers", [])
     pages = [
         page["title"] for page in pages if (
