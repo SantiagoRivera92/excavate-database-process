@@ -1,20 +1,21 @@
-import os
+import contextlib
 import json
+import os
 import random
-import shutil
-import time
 import re
-from datetime import datetime, timedelta
-from pathlib import Path
+import time
 from concurrent.futures import ThreadPoolExecutor
-import requests
+from datetime import UTC, datetime
+from pathlib import Path
+
 import boto3
-from PIL import Image
-from pymongo import MongoClient, ReplaceOne
-import pymongo
-from bs4 import BeautifulSoup
+import requests
 import urllib3
-from urllib3.exceptions import ReadTimeoutError
+from botocore.exceptions import BotoCoreError, ClientError
+from bs4 import BeautifulSoup
+from PIL import Image
+from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATASET_URL = "https://dawnbrandbots.github.io/yaml-yugi/cards.json"
@@ -244,7 +245,7 @@ RARITY_ORDER = {
     "Kaiba Corporation Common": 48, "Kaiba Corporation Rare": 49,
     "Kaiba Corporation Super Rare": 50, "UtRPR": 50, "Kaiba Corporation Ultra Rare": 51,
     "UtRScR": 51, "Kaiba Corporation Secret Rare": 52, "Millennium Rare": 53, "MR": 53,
-    "Millennium Super Rare": 54, "MScR": 54, "Millennium Ultra Rare": 55, "MUR": 55,
+    "Millennium Super Rare": 54, "Millennium Ultra Rare": 55, "MUR": 55,
     "Millennium Secret Rare": 56, "MScR": 56, "Millennium Gold Rare": 57, "MGR": 57,
     "Grand Master Rare": 58, "GMR": 58,
 }
@@ -316,7 +317,7 @@ def batch_get_gallery_touched(card_names):
                         name = title[len("Card Gallery:"):]
                         result[name] = page.get("touched", "")
                 break
-            except Exception:
+            except (requests.RequestException, ValueError, TypeError, AttributeError):
                 time.sleep(5)
                 continue
     print(f"  Checked {len(result)} gallery pages for modifications")
@@ -333,8 +334,9 @@ class StepTimer:
         return self
 
     def __exit__(self, *args):
-        elapsed = time.time() - self.start
-        print(f"  [TIMING] {self.step_name}: {elapsed:.3f}s")
+        if self.start:
+            elapsed = time.time() - self.start
+            print(f"  [TIMING] {self.step_name}: {elapsed:.3f}s")
 
 
 # --- File / API Utilities ---
@@ -388,17 +390,18 @@ def fetch_genesys_points_json(timeout=60):
             raise SystemExit("Failed to fetch critical data")
         tbody = table.find("tbody")
         points_dict = {}
-        for row in tbody.find_all("tr"):
-            cols = row.find_all("td")
-            if len(cols) >= 2:
-                name = cols[0].get_text(strip=True)
-                points_text = cols[1].get_text(strip=True)
-                try:
-                    points = int(points_text)
-                except ValueError:
-                    continue
-                points_dict[name] = points
-        return points_dict
+        if tbody:
+            for row in tbody.find_all("tr"):
+                cols = row.find_all("td")
+                if len(cols) >= 2:
+                    name = cols[0].get_text(strip=True)
+                    points_text = cols[1].get_text(strip=True)
+                    try:
+                        points = int(points_text)
+                    except ValueError:
+                        continue
+                    points_dict[name] = points
+            return points_dict
     except requests.exceptions.RequestException as e:
         print("Error fetching Genesys points")
         raise SystemExit("Failed to fetch critical data") from e
@@ -462,7 +465,7 @@ def fetch_currently_pointed_cards(mongo_databases):
             {"genesys_points": {"$gt": 0}}, {"name.en": 1, "genesys_points": 1}
         )
         return [card["name"]["en"] for card in pointed_cards]
-    except Exception as e:
+    except (KeyError, AttributeError, TypeError, PyMongoError):
         print("Error fetching currently pointed cards from MongoDB, returning empty list")
         return []
 
@@ -558,20 +561,14 @@ def download_transform_and_upload_image(image_url, output_path):
         s3 = _get_s3_client()
         s3.upload_file(str(webp_output_path), S3_BUCKET_NAME, f"webp/{uploaded_name}")
         return True
-    except Exception as e:
+    except (requests.RequestException, OSError, ValueError, BotoCoreError, ClientError) as e:
         print(f"Error processing image {image_url}: {e}")
         return False
     finally:
-        if os.path.exists(output_path):
-            try:
-                os.remove(output_path)
-            except Exception:
-                pass
-        if webp_output_path and os.path.exists(webp_output_path):
-            try:
-                os.remove(webp_output_path)
-            except Exception:
-                pass
+        for path in (output_path, webp_output_path):
+            if path and os.path.exists(path):
+                with contextlib.suppress(OSError):
+                    os.remove(path)
 
 
 def download_transform_and_upload_card_image(card_data, output_path):
@@ -594,20 +591,14 @@ def download_transform_and_upload_card_image(card_data, output_path):
         s3 = _get_s3_client()
         s3.upload_file(str(webp_output_path), S3_BUCKET_NAME, f"art/{webp_output_path.name}")
         return True
-    except Exception as e:
+    except (requests.RequestException, OSError, ValueError, BotoCoreError, ClientError) as e:
         print(f"Error processing art for {card_data['name']['en']}: {e}")
         return False
     finally:
-        if os.path.exists(output_path):
-            try:
-                os.remove(output_path)
-            except Exception:
-                pass
-        if webp_output_path and os.path.exists(webp_output_path):
-            try:
-                os.remove(webp_output_path)
-            except Exception:
-                pass
+        for path in (output_path, webp_output_path):
+            if path and os.path.exists(path):
+                with contextlib.suppress(OSError):
+                    os.remove(path)
 
 
 def s3_url_from_raw(raw_image_url):
@@ -660,7 +651,7 @@ def upsert_card_print_image(collection, set_number, set_name, rarity, art_id, su
             "art_id": art_id,
             "suffix": suffix or "",
             "image_url": image_url,
-            "updated_at": datetime.utcnow().isoformat(),
+            "updated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         },
         upsert=True,
     )
@@ -765,7 +756,7 @@ def get_card_gallery(card_name, use_cache=True):
                 continue
             try:
                 data = response.json()
-            except (requests.exceptions.JSONDecodeError, Exception):
+            except ValueError:
                 time.sleep(backoff)
                 continue
 
@@ -806,18 +797,25 @@ def get_card_gallery(card_name, use_cache=True):
 
             tables = soup.find_all("table", class_="card-galleries")
             for table in tables:
-                language_text = table.find("th").get_text()
+                language_table = table.find("th")
+                language_text = None
+                if language_table:
+                    language_text = language_table.get_text()
                 language_code = "en"
-                for language, code in LANGUAGE_EQUIVALENCES.items():
-                    if language in language_text:
-                        language_code = code
-                        break
+                if language_table and language_text:
+                    for language, code in LANGUAGE_EQUIVALENCES.items():
+                        if language in language_text:
+                            language_code = code
+                            break
                 gallery_boxes = table.find_all("ul", class_="gallery mw-gallery-traditional")
                 for box in gallery_boxes:
                     items = box.find_all("li", class_="gallerybox")
                     for item in items:
                         image = item.find("img")
-                        links = item.find("div", class_="gallerytext").find_all("a")
+                        gallerytext = item.find("div", class_="gallerytext")
+                        links = []
+                        if gallerytext:
+                            links = gallerytext.find_all("a")
                         if len(links) < 4:
                             continue
                         for link in links:
@@ -858,8 +856,8 @@ def get_card_gallery(card_name, use_cache=True):
                     json.dump({"_touched": touched, "data": result}, cf)
             return result, touched
 
-        except (TimeoutError, requests.exceptions.ReadTimeout, urllib3.exceptions.ProtocolError,
-                requests.exceptions.ConnectionError, ReadTimeoutError, Exception):
+        except (requests.exceptions.RequestException, urllib3.exceptions.HTTPError,
+                ValueError, AttributeError, KeyError, TypeError, OSError):
             time.sleep(backoff)
 
     print(f"Failed to fetch gallery for {card_name} after multiple attempts.")
@@ -1152,13 +1150,13 @@ def add_videogame_data(transformed_card, loaded_data):
                     break
     if not main_image_file:
         priority_rarities = ["Common", "Rare", "Super Rare", "Ultra Rare", "Secret Rare"]
-        for _, prints in transformed_card.get("sets", {}).items():
+        for prints in transformed_card.get("sets", {}).values():
             for p in prints:
                 if p.get("rarity") in priority_rarities and p.get("art_id") == 1 and p.get("image_url"):
                     main_image_file = p["image_url"].split("/")[-1]
                     break
         if not main_image_file:
-            for _, prints in transformed_card.get("sets", {}).items():
+            for prints in transformed_card.get("sets", {}).values():
                 for p in prints:
                     if p.get("image_url"):
                         main_image_file = p["image_url"].split("/")[-1]
@@ -1350,7 +1348,7 @@ def assign_image_urls_and_upload(transformed_card, gallery_info, s3_webp_files, 
     if files_to_download:
         print(f"Downloading {len(files_to_download)} new images for {transformed_card.get('name', {}).get('en', 'Unknown')}")
         def _download_one(item):
-            raw_url, s3_url, s3_key = item
+            raw_url, _s3_url, s3_key = item
             output_path = Path(BASE_DIR, "temp_images", raw_url.split("/")[-1])
             if download_transform_and_upload_image(raw_url, output_path):
                 return s3_key
@@ -1452,7 +1450,7 @@ def load_initial_data(mongo_databases=None, update_videogame_data=False):
                 if "tcg_date" in s and s["tcg_date"] and
                     datetime.strptime(s["tcg_date"], "%Y-%m-%d") < datetime.strptime(fmt["date"], "%Y-%m-%d")
             ]
-            for fmt in data["formats_list"] if "date" in fmt and fmt["date"]
+            for fmt in data["formats_list"] if fmt.get("date")
         }
     print("Initial data loaded.")
     return data

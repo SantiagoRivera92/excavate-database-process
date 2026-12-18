@@ -1,35 +1,126 @@
-Zenet Revelator Nefertari 0->5
-Zenet Revelator Amenhotep 0->3
-Zenet-Nakhte Sphinx 0->25
-Zenet Per Aarkh 0->7
-Zenet Cataract 0->20
-Cielo, the Veil of Raise Moon 0->7
-Sharna, the Blade of Raise Moon 0->4
-Kulshe, the Beacon of Raise Moon 0->4
-Squeeze, the New Moon of Raise Moon 0->10
-The Bright Lights of Raise Moon 0->10
-Trirealm Rift Vilvortex 0->20
-Trirealm Rift Delectation 0->13
-Deep-Eyes White Dragon, the Blue Abyss 0->15
-Crimson Dragon Quetzalcoatl 0->20
-Red Nova Dragon - Burning Soul 0->20
-Neo Galaxy-Eyes Photon Dragon - Photon Howling 0->20
-Galaxy Defense Robot Orbital 7 0->20
-Dark Rebellion Xyz Dragon, Four Heavenly Dragons 0->80
-Triple Borrel Launch 0->15
-Demiurge Ema 0->33
-Lightning Crash 0->20
-Gatling Ogre 0->51
-Hyper Rank-Up-Magic Ultimate Force 0->1
-Funny Dark Rabbit 0->11
-Animimicat 0->11
-Blue-Eyes Toon Ultimate Dragon 0->20
-Perfect Toon World 0->15
-Mind Scan 0->50
-Witchcrafter Marka 0->10
-Witchcrafter Pupils 0->15
-Witchcrafter Celebration 0->5
-Witchcrafter Walpurgis 0->8
-Witchcrafter Distortion 0->7
-Unchained Oni of Shyma 0->10
-Reincarnation of the Unchained 0->7
+Crackle Blitzclique 5->7
+Blitzclique - Breakaway 3->7
+Whisker Blitzclique 11->20
+Angelechy Bastion 0->11
+Angelechy Destrier 1->11
+Angelechy Opposition 0->11
+Angelechy Problem 0->40
+Fairy Tail - Luna 0->5
+Fairy Tail - Snow 10->15
+Teller of Fairy Tails 11->15
+Empire of Endymion 0->5
+Genni, the Maid of Endymion 0->3
+Regulus, the Prince of Endymion 0->3
+Verre Magic - Lacrima of Light 0->5
+Spell Power Mastery 0->5
+Amano-Iwato 0->20
+Arms of Genex Return Zero 0->5
+Artifact Lancea 1->2
+Ashtra's Domain 0->2
+Assault Blackwing - Kusanagi the Gathering Storm 0->20
+Blizzard 0->3
+Chimera the King of Phantom Beasts 0->11
+Crystal Wing Synchro Dragon 0->13
+Dark Ceruvim Irisfil 0->3
+Elfnote Lucina 1->8
+Ghost Ogre & Snow Rabbit 4->5
+Jurrac Astero 0->5
+Light and Darkness Ritual 5->8
+Link Apple 0->11
+Magistus Chorozo 10->33
+Mixousia the Confounder 0->3
+Planet Pathfinder 3->4
+Pot of Sloth 10->11
+Radiant Typhoon Swen 0->4
+Skull Archfiend of Chaos 20->33
+Skull Meister 1->2
+Sorcerer of the Swamp 0->4
+Traptantalizing Tune 0->2
+Vanquish Soul Hollie Sue 33->40
+Zoroa, the Magistus Verethragna 0->11
+Adamancipator Mates 10->7
+Alligator's Dragon Knight 4->3
+Ancient Gear Advance 33->20
+Ancient Gear Statue 33->20
+Angelechy Castellan 20->10
+Big Welcome Labrynth 15->13
+Bystial Baldrake 13->10
+Bystial Druiswurm 12->8
+Bystial Magnamhut 20->18
+Celtic Mystic 5->0
+Chaos Space 13->11
+Charge of the Light Brigade 15->13
+Crystron Sulfador 3->1
+Crystron Sulfefnir 2->0
+Dark City at Midnight 5->4
+Destiny HERO - Destroyer Phoenix Enforcer 7->4
+Destiny HERO - Doom Overlord 5->4
+Dinowrestler Pankratops 3->1
+Drytron Mu Beta Fafnir 23->18
+Effect Veiler 7->6
+EMERGENCY! 7->3
+Evenly Matched 7->5
+Exosister Betrayal 18->15
+Exosister Mikailis 11->10
+Exosister Pax 7->5
+Fire King Courtier Ulcanix 11->5
+Fire King High Avatar Kirin 4->2
+Forbidden Crown 10->8
+Forbidden Droplet 10->7
+Gagaga Magician - Gagaga Magic 6->4
+Ghost Belle & Haunted Mansion 6->4
+Giant Trunade 15->10
+Goblin Biker Big Gabonga 11->10
+Goblin Biker Grand Breakout 7->3
+Goblin Biker Grand Entrance 15->10
+Gorgonic Umbral Horror 10->5
+Illusion Gate 10->4
+Iron Thunder 11->8
+Incredible Ecclesia, the Virtuous 7->5
+Infinite Impermanence 8->7
+Junk Meister 6->4
+Kashtira Fenrir 20->11
+Lady Labrynth of the Silver Castle 40->27
+Legendary Fire King Ponix 7->2
+Lightning Storm 10->8
+Malefic Paradigm Shift 8->1
+Mimighoul Dungeon 5->0
+Miscellaneousaurus 67->51
+N.As.H. Knight 10->7
+Nekroz of Brionac 7->5
+Nibiru, the Primal Being 8->7
+Noh-P.U.N.K. Foxy Tune 7->5
+Psychic End Punisher 15->11
+Quick Launch 25->20
+Radiant Typhoon Chant 7->4
+Radiant Typhoon Eldam 7->4
+Radiant Typhoon Krosea 20->18
+Radiant Typhoon Vision 10->7
+Reasoning 15->11
+Rescue-ACE Preventer 3->0
+Runick Tip 7->3
+Seventh Tachyon 11->7
+Sengenjin Wakes from a Millennium 21->13
+Shining Umbral Horror 7->2
+Sky Striker Mobilize - Engage! 7->4
+Sixth Sense 21->15
+Speedroid Terrortop 7->5
+Spell Card "Soul Exchange" 13->11
+Spell Power Attainment 11->7
+Spell Shattering Sword 5->3
+Superconductive Plasma Blast 5->3
+Swordsoul Grandmaster - Chixiao 10->7
+The Fallen & The Virtuous 40->22
+The Phantom Knights of Break Sword 1->0
+The Zombie Vampire 40->33
+Trirealm Rift Delectation 13->10
+Trirealm Rift Vilvortex 20->15
+Trishula, Dragon of the Ice Barrier 13->11
+Ultimate Slayer 1->0
+V Umbral Horror 7->2
+Vanquish Soul Jiaolong 11->7
+Vanquish Soul Razen 11->7
+Winged Kuriboh Sabatiel LV10 7->5
+Zenet Per Aarkh 7->5
+Zenet Revelator Nefertari 5->3
+Zenet-Nakhte Sphinx 25->20
