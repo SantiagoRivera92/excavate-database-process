@@ -13,7 +13,7 @@ from meta_dump import dump_all
 from mediawiki_api import get_card_gallery
 import pymongo
 import re
-from common import fetch_genesys_points_json, fetch_currently_pointed_cards, apply_genesys_type_ban
+from common import fetch_genesys_points_json, fetch_currently_pointed_cards, apply_genesys_type_ban, load_latest_tcg_banlist
 
 
 def time_function(func):
@@ -46,7 +46,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # URLs
 DATASET_URL = "https://dawnbrandbots.github.io/yaml-yugi/cards.json"
 SETS_URL = "https://yugioh-proxy.santirivera92.workers.dev/cardsets"
-ADVANCED_BANLIST_URL = "https://raw.githubusercontent.com/SantiagoRivera92/TimeWizard/refs/heads/main/banlists/2026-05-11.json"
 
 # MongoDB URI
 MONGO_URI = os.getenv("MONGO_URI")
@@ -659,8 +658,8 @@ def load_initial_data(mongo_databases):
         data["raw_sets_list"] = fetch_json_from_url(SETS_URL)
         # Build lookup dictionary for O(1) access by set_name
         data["raw_sets_by_name"] = {s["set_name"]: s for s in data["raw_sets_list"]}
-    with StepTimer("fetch_advanced_banlist"):
-        data["advanced_banlist_data"] = fetch_json_from_url(ADVANCED_BANLIST_URL)
+    with StepTimer("load_advanced_banlist"):
+        data["advanced_banlist_data"] = load_latest_tcg_banlist()
     with StepTimer("fetch_genesys_points"):
         data["genesys_points"] = fetch_genesys_points_json()
     with StepTimer("fetch_currently_pointed"):

@@ -20,7 +20,6 @@ from pymongo.errors import PyMongoError
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATASET_URL = "https://dawnbrandbots.github.io/yaml-yugi/cards.json"
 SETS_URL = "https://yugioh-proxy.santirivera92.workers.dev/cardsets"
-ADVANCED_BANLIST_URL = "https://raw.githubusercontent.com/SantiagoRivera92/excavate-database-process/refs/heads/main/data/formats/2026-10-19.json"
 
 MONGO_URI = os.getenv("MONGO_URI")
 S3_API_URL = os.getenv("S3_API_URL")
@@ -351,6 +350,20 @@ def load_json_file(file_path, encoding="utf-8"):
     except json.JSONDecodeError:
         print(f"Warning: Could not decode JSON from {file_path}. Returning empty.")
         return [] if ".json" in str(file_path) else {}
+
+
+def get_latest_tcg_banlist_path():
+    paths = sorted(
+        path for path in BANLIST_FOLDER.glob("*.json")
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", path.stem)
+    )
+    if not paths:
+        raise FileNotFoundError(f"No TCG banlist files found in {BANLIST_FOLDER}")
+    return paths[-1]
+
+
+def load_latest_tcg_banlist():
+    return load_json_file(get_latest_tcg_banlist_path())
 
 
 def save_json_file(data, file_path, encoding="utf-8", indent=4):
@@ -1370,6 +1383,26 @@ def assign_image_urls_and_upload(transformed_card, gallery_info, s3_webp_files, 
                 printing["file"] = printing["image_url"].split("/")[-1]
 
 
+def sync_historic_banlists(client, banlist_dates=None):
+    """Ensure Cards.HistoricBanlists contains every TCG banlist date."""
+    if banlist_dates is None:
+        banlist_dates = [path.stem for path in BANLIST_FOLDER.glob("*.json")]
+    dates = sorted(set(banlist_dates))
+    collection = client["Cards"].HistoricBanlists
+    existing = collection.find_one({}) or {}
+    merged = sorted(set(existing.get("dates", [])) | set(dates))
+    if existing:
+        result = collection.update_one(
+            {"_id": existing["_id"]},
+            {"$set": {"dates": merged}},
+        )
+        modified = result.modified_count
+    else:
+        collection.insert_one({"dates": merged})
+        modified = 1
+    return merged, modified
+
+
 # --- Initial Data Loading ---
 
 def load_initial_data(mongo_databases=None, update_videogame_data=False):
@@ -1400,7 +1433,9 @@ def load_initial_data(mongo_databases=None, update_videogame_data=False):
             }
             for status, code in [("forbidden", 0), ("limited", 1), ("semilimited", 2), ("unlimited", 3)]:
                 for name in banlist.get(status, []):
-                    tcg_banlist_inverted.setdefault(name, {})[date_str] = code
+                    card_history = tcg_banlist_inverted.setdefault(name, {})
+                    if date_str not in card_history or code < card_history[date_str]:
+                        card_history[date_str] = code
         data["tcg_banlist_inverted"] = tcg_banlist_inverted
 
     with StepTimer("load_md_banlists"):
@@ -1418,7 +1453,9 @@ def load_initial_data(mongo_databases=None, update_videogame_data=False):
                 }
                 for status, code in [("forbidden", 0), ("limited", 1), ("semilimited", 2), ("unlimited", 3)]:
                     for name in banlist.get(status, []):
-                        md_banlist_inverted.setdefault(name, {})[date_str] = code
+                        card_history = md_banlist_inverted.setdefault(name, {})
+                        if date_str not in card_history or code < card_history[date_str]:
+                            card_history[date_str] = code
             data["md_banlist_inverted"] = md_banlist_inverted
         else:
             print(f"Warning: MD banlist folder not found at {MD_BANLIST_FOLDER}.")
@@ -1437,8 +1474,8 @@ def load_initial_data(mongo_databases=None, update_videogame_data=False):
     with StepTimer("fetch_raw_sets_list"):
         data["raw_sets_list"] = fetch_json_from_url(SETS_URL)
         data["raw_sets_by_name"] = {s["set_name"]: s for s in data["raw_sets_list"]}
-    with StepTimer("fetch_advanced_banlist"):
-        data["advanced_banlist_data"] = fetch_json_from_url(ADVANCED_BANLIST_URL)
+    with StepTimer("load_advanced_banlist"):
+        data["advanced_banlist_data"] = load_latest_tcg_banlist()
     if mongo_databases:
         with StepTimer("fetch_currently_pointed"):
             data["currently_pointed_cards"] = fetch_currently_pointed_cards(mongo_databases)

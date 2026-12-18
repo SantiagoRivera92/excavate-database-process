@@ -13,7 +13,7 @@ from common import (
     merge_dm_and_arkana, merge_poly_and_fusion,
     DATASET_URL, OUTPUT_PATH, ARKANA_DM_ID, FUSION_ID, CACHE_DIR,
     load_touched_map, save_touched_map,
-    apply_genesys_type_ban,
+    apply_genesys_type_ban, sync_historic_banlists,
 )
 import pymongo
 
@@ -243,6 +243,10 @@ def main():
             print(f"MongoDB final batch: upserted {result.upserted_count}, modified {result.modified_count}")
         else:
             print("No cards to write to MongoDB")
+
+    with StepTimer("sync_historic_banlists"):
+        dates, modified = sync_historic_banlists(client, loaded_data.get("tcg_banlists_map", {}).keys())
+        print(f"HistoricBanlists synced: {len(dates)} dates (modified={modified})")
 
     with StepTimer("save_touched_map"):
         save_touched_map(touched_map)
